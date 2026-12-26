@@ -18,24 +18,28 @@ Con estas cuotas, el límite efectivo lo dan las **10 solicitudes por minuto** d
 | Escenario | Carga | Modo | Resultado | Latencia hasta el borrador |
 |---|---|---|---|---|
 | E1 humo | 8 simultáneas | Simulado | 8/8 | p50 20.9 s, p95 23.2 s (cota superior; medición anterior al cambio a `pendiente_desde`) |
-| E2 ráfaga, 1.ª corrida | 100 en ~10 s | Simulado | **85/100**; 15 en `ERROR` | p50 32.8 s, p95 86.7 s |
-| E2 ráfaga, 2.ª corrida (más reintentos en el Map) | 100 en ~10 s | Simulado | **87/100**; 13 en `ERROR` | p50 33.3 s, p95 75.5 s |
+| E2 ráfaga, 1.ª corrida | 100 en ~10 s | Simulado | **85/100**; 15 en `ERROR` | p50 32.8 s, p95 86.7 s ¹ |
+| E2 ráfaga, 2.ª corrida (más reintentos en el Map) | 100 en ~10 s | Simulado | **87/100**; 13 en `ERROR` | p50 33.3 s, p95 75.5 s ¹ |
 | E2 ráfaga, 3.ª corrida (reintento en `EsperarRevision`) | 100 en ~10 s | Simulado | **100/100** | p50 30.3 s, p95 41.8 s, máx. 46.8 s |
 | E4 real en Lambda | SOL-0006 | Bedrock (Sonnet 4.6, guardrail) | Origen `llm`, USD 0.0458 | 37 s |
 | Integración | SOL-0001, 0004, 0006 y 0007 con revisión completa | Simulado | 7 pasan, 2 omitidos (requieren el rol restringido) | 39 s en total |
+
+¹ Incluye a los que fallaron, que el script midió con la hora en que los consultó. Entre los que llegaron, el p95 desde la primera ejecución fue de 35.1 y 40.7 s, parecido a los 36.5 s de la 3.ª corrida: el reintento quitó las fallas, no aceleró el flujo.
+
+El registro de cada expediente está en [`prueba_carga/`](prueba_carga/README.md).
 
 ## Qué se aprendió de la carga
 
 1. **El throttling de Lambda sí se absorbe, pero cada tarea necesita su reintento.**
    - Las 13 a 15 ejecuciones fallidas murieron en `EsperarRevision`. Era la única tarea con la integración `lambda:invoke.waitForTaskToken` y no tenía reintento para `Lambda.TooManyRequestsException`.
-   - Los 47 throttles del Map sí se absorbieron con sus reintentos.
+   - Los rechazos en el Map, entre 261 y 429 por corrida, sí se absorbieron con sus reintentos.
    - Se agregó el reintento (5 s, backoff 2, tope de 60 s, 12 intentos). Es seguro, porque si la invocación fue rechazada el token no llegó a guardarse.
    - Hay una prueba en `tests/infra` que lo exige.
 2. **El throttling de Bedrock retrasa, no degrada.**
    - En la primera corrida de evals reales hubo 21 a 27 throttles por minuto con la cuota de 10 RPM. Un memo procesado en Lambda en ese momento salió con plantilla.
    - Ahora `redactar` propaga `LLMNoDisponible` y Step Functions reintenta: 30 s, 60 s, 120 s y 240 s.
    - Los evals reales usan un limitador de 6 solicitudes por minuto, con 0 throttles medidos.
-3. **El tiempo de punta a punta lo domina la cola de Lambda**, no el cómputo: un memo aislado tarda unos 18 s, y en ráfaga 30 s de mediana. La ráfaga de 100 necesita unos 1,200 segundos-Lambda, es decir, al menos 2 minutos con concurrencia de 10.
+3. **El tiempo de punta a punta lo domina la cola de Lambda**, no el cómputo: un memo aislado tarda unos 18 s, y en ráfaga 30 s de mediana. La ráfaga de 100 usó unos 220 segundos de cómputo de Lambda, sin contar arranques en frío; con concurrencia de 10 son al menos 22 s.
 
 ## Qué cambia con 10 veces el volumen o con formatos de banco nuevos
 
