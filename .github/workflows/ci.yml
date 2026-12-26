@@ -47,10 +47,17 @@ jobs:
           uv run memo evals --verificar-candado
       - name: Diagrama del grafo actualizado
         run: uv run memo diagrama --verificar
+      # Excepciones del 2026-12-25: cinco avisos sin versión corregida, en partes que este código no usa.
+      # - orjson (los cuatro PYSEC) llega por LangGraph; solo lo llaman su SDK remoto y LangSmith, que aquí no corren.
+      # - Pillow (el GHSA) llega por pdfplumber; la falla está en ImageMath, que no se carga.
+      # Quitar cada una en cuanto haya versión corregida. Cualquier otro aviso sigue deteniendo el PR.
       - name: Vulnerabilidades conocidas en dependencias de ejecución
         run: |
           uv export --frozen --no-default-groups --no-emit-project --format requirements-txt -o "$RUNNER_TEMP/req.txt"
-          uv run pip-audit --require-hashes --disable-pip -r "$RUNNER_TEMP/req.txt"
+          uv run pip-audit --require-hashes --disable-pip -r "$RUNNER_TEMP/req.txt" \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Secretos (gitleaks, misma versión que pre-commit)
         run: uv run pre-commit run gitleaks --all-files
 
