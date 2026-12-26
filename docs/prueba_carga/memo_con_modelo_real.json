@@ -1,0 +1,45 @@
+{
+  "folio": "IT-BEDROCK2-0006",
+  "caso": "SOL-0006",
+  "inicio_utc": "2026-11-25T20:15:10.058Z",
+  "borrador_listo_utc": "2026-11-25T20:15:38.433Z",
+  "segundos_hasta_el_borrador": 28.375,
+  "modelo": "us.anthropic.claude-sonnet-4-6",
+  "origen": "llm",
+  "costo_total_usd": "0.045807",
+  "llamadas": [
+    {
+      "intento": 1,
+      "tipo": "redactar",
+      "uso": {
+        "cache_escritura": 0,
+        "cache_lectura": 0,
+        "entrada": 2371,
+        "salida": 733
+      },
+      "costo_usd": "0.021169",
+      "latencia_ms": 7390,
+      "stop_reason": "end_turn",
+      "guardrail_intervino": false,
+      "reglas_que_no_paso": [
+        "cifra_literal",
+        "cifras_memo"
+      ]
+    },
+    {
+      "intento": 2,
+      "tipo": "corregir",
+      "uso": {
+        "cache_escritura": 0,
+        "cache_lectura": 0,
+        "entrada": 3210,
+        "salida": 730
+      },
+      "costo_usd": "0.024638",
+      "latencia_ms": 4480,
+      "stop_reason": "end_turn",
+      "guardrail_intervino": false,
+      "reglas_que_no_paso": []
+    }
+  ]
+}
